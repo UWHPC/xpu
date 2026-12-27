@@ -1,3 +1,5 @@
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # for clangd
+
 include(FetchContent)
 set(INSTALL_GTEST OFF)
 FetchContent_Declare(googletest
@@ -13,3 +15,4 @@ function(xpu_add_test name)
 endfunction()
 
 xpu_add_test(build)
+xpu_add_test(policy)
