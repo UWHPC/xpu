@@ -1,0 +1,7 @@
+BasedOnStyle: LLVM
+ColumnLimit: 100
+PointerAlignment: Left
+AlignAfterOpenBracket: BlockIndent
+BreakTemplateDeclarations: Yes
+BreakConstructorInitializers: BeforeComma
+IndentPPDirectives: BeforeHash

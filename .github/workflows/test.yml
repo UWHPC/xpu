@@ -2,46 +2,54 @@ name: Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, overhaul]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: test-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   cpu:
-    name: CPU
+    name: ${{ matrix.cxx }} C++${{ matrix.std }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cxx: g++-16, std: 23, packages: g++-16 }
+          - { cxx: g++-16, std: 26, packages: g++-16 }
+          - cxx: clang++-21
+            std: 23
+            flags: -stdlib=libc++
+            packages: clang-21 libc++-21-dev libc++abi-21-dev libomp-21-dev
     env:
-      CXX: g++-15
-
+      CXX: ${{ matrix.cxx }}
+      CXXFLAGS: ${{ matrix.flags }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build ${{ matrix.packages }}
+      - run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=${{ matrix.std }}
+      - run: cmake --build build --target all all_verify_interface_header_sets
+      - run: ctest --test-dir build --output-on-failure
+      - run: cmake --install build --prefix install
+      - run: cmake -S tests/consumer -B consumer -G Ninja -DCMAKE_PREFIX_PATH=$PWD/install
+      - run: cmake --build consumer
 
-      - name: Install LAPACKE
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes liblapacke-dev ninja-build
-
-      - name: Test
-        run: ./scripts/test.sh --cpp --clean
-
-  cuda:
-    name: CUDA
-    if: ${{ vars.XPU_CUDA_CI == 'true' && github.event_name != 'pull_request' }}
-    runs-on: [self-hosted, linux, x64, gpu]
-    timeout-minutes: 30
-
+  format:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Test
-        run: ./scripts/test.sh --cu --clean
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.head_ref }}
+      - run: sudo apt-get update && sudo apt-get install -y clang-format-21
+      - run: git ls-files '*.hpp' '*.cpp' '*.cu' '*.hip' | xargs clang-format-21 -i
+      - run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Apply clang-format"
+          git push
