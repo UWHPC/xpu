@@ -52,11 +52,11 @@ struct is_execution_policy<execution::parallel_unsequenced_policy> : std::true_t
 template <class T>
 inline constexpr bool is_execution_policy_v = is_execution_policy<T>::value;
 
-template <class Backend = backend::cpu_t, class Execution = execution::parallel_unsequenced_policy>
+template <class Backend, class Execution>
   requires is_backend_v<Backend> && is_execution_policy_v<Execution>
 struct policy {
-  Backend backend{};
-  Execution execution{};
+  Backend backend;
+  Execution execution;
 };
 
 } // namespace xpu
