@@ -53,10 +53,29 @@ template <class T>
 inline constexpr bool is_execution_policy_v = is_execution_policy<T>::value;
 
 template <class Backend, class Execution>
-  requires is_backend_v<Backend> && is_execution_policy_v<Execution>
+struct is_supported_policy : std::false_type {};
+
+template <class Execution>
+struct is_supported_policy<backend::cpu_t, Execution> : is_execution_policy<Execution> {};
+
+template <class Execution>
+struct is_supported_policy<backend::gpu_t, Execution>
+    : std::is_same<Execution, execution::parallel_unsequenced_policy> {};
+
+template <class Backend, class Execution>
+inline constexpr bool is_supported_policy_v = is_supported_policy<Backend, Execution>::value;
+
+template <class Backend, class Execution>
+  requires is_supported_policy_v<Backend, Execution>
 struct policy {
   Backend backend;
-  Execution execution;
+  Execution execution{};
 };
+
+template <class Backend, class Execution>
+  requires is_supported_policy_v<Backend, Execution>
+policy(Backend, Execution) -> policy<Backend, Execution>;
+
+policy(backend::gpu_t) -> policy<backend::gpu_t, execution::parallel_unsequenced_policy>;
 
 } // namespace xpu
