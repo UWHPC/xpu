@@ -17,6 +17,7 @@ option(XPU_ENABLE_CUDA "Build the CUDA backend if a CUDA compiler is available" 
 option(XPU_ENABLE_LINALG "Build the optional linear-algebra component" OFF)
 option(XPU_ARCH_NATIVE "Tune for the host architecture (-march=native)" ON)
 option(XPU_BUILD_TESTS "Build the xpu tests" ${PROJECT_IS_TOP_LEVEL})
+option(XPU_BUILD_BENCHMARKS "Build the xpu benchmarks" OFF)
 
 set(XPU_SIMD_BYTES "" CACHE STRING
   "Pin the SIMD width in bytes (16/32/64). Empty means detect from the arch flags.")
@@ -134,6 +135,11 @@ endif()
 if(XPU_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+# Benchmarks
+if(XPU_BUILD_BENCHMARKS)
+  add_subdirectory(benchmarks)
 endif()
 
 # Install
