@@ -12,7 +12,9 @@ target_link_libraries(xpu INTERFACE OpenMP::OpenMP_CXX)
 target_sources(xpu INTERFACE
   FILE_SET HEADERS
   BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
-  FILES xpu/xpu.hpp
+  FILES
+    xpu/policy.hpp
+    xpu/xpu.hpp
 )
 set_target_properties(xpu PROPERTIES VERIFY_INTERFACE_HEADER_SETS ON)
 
