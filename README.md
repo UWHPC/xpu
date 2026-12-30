@@ -18,12 +18,13 @@ The GPU backends are not available yet.
 ## Build and test
 
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-16
+cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The tests download GoogleTest. For Clang, add `-DCMAKE_CXX_FLAGS=-stdlib=libc++`.
+If your default compiler is older than GCC 16, add `-DCMAKE_CXX_COMPILER=g++-16`.
+For Clang, add `-DCMAKE_CXX_FLAGS=-stdlib=libc++`. The tests download GoogleTest.
 xpu does not set `-march`. Add `-march=native` to your own flags for the best
 speed on one machine.
 
