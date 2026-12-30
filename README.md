@@ -18,7 +18,7 @@ The GPU backends are not available yet.
 ## Build and test
 
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-16
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
@@ -33,6 +33,17 @@ speed on one machine.
 find_package(xpu 1.0 CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE xpu::xpu)
 ```
+
+A `domain` says where a loop runs. The inner braces tell sizes from ranges:
+
+```cpp
+xpu::domain{nx, ny}                             // the full grid, from 0
+xpu::domain{{1, 1}, {nx - 1, ny - 1}}           // begins and ends
+xpu::domain{{1, 1}, {nx - 1, ny - 1}, {2, 1}}   // begins, ends and steps
+```
+
+The end is not included, as in the standard library. For example, `domain{2, 8}`
+is a 2 × 8 grid, and `domain{{2}, {8}}` is the indices 2 to 7.
 
 ## License
 
