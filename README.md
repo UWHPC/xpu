@@ -25,8 +25,10 @@ ctest --test-dir build --output-on-failure
 
 If your default compiler is older than GCC 16, add `-DCMAKE_CXX_COMPILER=g++-16`.
 For Clang, add `-DCMAKE_CXX_FLAGS=-stdlib=libc++`. The tests download GoogleTest.
-xpu does not set `-march`. Add `-march=native` to your own flags for the best
-speed on one machine.
+
+Use `Release` (`-O3`) for the best speed. At `-O2`, GCC does not optimize some
+xpu loops well. xpu does not set `-march`. Add `-march=native` to your own flags
+for the best speed on one machine.
 
 ## Use
 
