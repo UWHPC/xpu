@@ -8,6 +8,7 @@
 
 namespace xpu {
 
+// The step of a domain without steps. GCC at -O2 needs the 1 in the type to use SIMD well.
 struct unit_step {
   XPU_HOST_DEVICE constexpr int operator[](std::size_t) const { return 1; }
 };
@@ -29,15 +30,18 @@ struct domain {
   constexpr domain(const array_type& first, const array_type& last, const Step& stride = {})
       : begin{first}
       , end{last}
-      , step{stride} {}
+      , step{stride} {
+    for (auto dim{0uz}; dim < Rank; ++dim) {
+      if (step[dim] < 1) {
+        detail::fail("a domain step must be positive");
+      }
+    }
+  }
 
   constexpr dextents<IndexType, Rank> extents() const {
     auto sizes{end};
-    for (auto d{0uz}; d < Rank; ++d) {
-      if (step[d] < 1) {
-        detail::fail("a domain step must be positive");
-      }
-      sizes[d] = begin[d] < end[d] ? (end[d] - begin[d] - 1) / step[d] + 1 : 0;
+    for (auto dim{0uz}; dim < Rank; ++dim) {
+      sizes[dim] = begin[dim] < end[dim] ? (end[dim] - begin[dim] - 1) / step[dim] + 1 : 0;
     }
     return dextents<IndexType, Rank>{sizes};
   }

@@ -71,6 +71,6 @@ TEST(domain, works_at_compile_time) {
 }
 
 TEST(domain_death, rejects_a_step_that_is_not_positive) {
-  EXPECT_DEATH((xpu::domain{{0}, {5}, {0}}.extents()), "step must be positive");
-  EXPECT_DEATH((xpu::domain{{0}, {5}, {-1}}.extents()), "step must be positive");
+  EXPECT_DEATH((xpu::domain{{0}, {5}, {0}}), "step must be positive");
+  EXPECT_DEATH((xpu::domain{{0}, {5}, {-1}}), "step must be positive");
 }
