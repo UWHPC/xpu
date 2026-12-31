@@ -46,6 +46,10 @@ xpu::domain{{1, 1}, {nx - 1, ny - 1}, {2, 1}}   // begins, ends and steps
 The end is not included, as in the standard library. For example, `domain{2, 8}`
 is a 2 × 8 grid, and `domain{{2}, {8}}` is the indices 2 to 7.
 
+The indices are `std::size_t` by default, as in `std::mdspan`, so use
+`std::size_t` for sizes such as `nx`. For negative indices, write the type:
+`domain<int, 1>{{-1}, {5}}`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
