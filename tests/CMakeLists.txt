@@ -15,4 +15,5 @@ function(xpu_add_test name)
 endfunction()
 
 xpu_add_test(build)
+xpu_add_test(domain)
 xpu_add_test(policy)

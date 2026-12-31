@@ -23,7 +23,8 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The tests download GoogleTest. For Clang, add `-DCMAKE_CXX_FLAGS=-stdlib=libc++`.
+If your default compiler is older than GCC 16, add `-DCMAKE_CXX_COMPILER=g++-16`.
+For Clang, add `-DCMAKE_CXX_FLAGS=-stdlib=libc++`. The tests download GoogleTest.
 xpu does not set `-march`. Add `-march=native` to your own flags for the best
 speed on one machine.
 
@@ -33,6 +34,21 @@ speed on one machine.
 find_package(xpu 1.0 CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE xpu::xpu)
 ```
+
+A `domain` says where a loop runs. The inner braces tell sizes from ranges:
+
+```cpp
+xpu::domain{nx, ny}                             // the full grid, from 0
+xpu::domain{{1, 1}, {nx - 1, ny - 1}}           // begins and ends
+xpu::domain{{1, 1}, {nx - 1, ny - 1}, {2, 1}}   // begins, ends and steps
+```
+
+The end is not included, as in the standard library. For example, `domain{2, 8}`
+is a 2 × 8 grid, and `domain{{2}, {8}}` is the indices 2 to 7.
+
+The indices are `std::size_t` by default, as in `std::mdspan`, so use
+`std::size_t` for sizes such as `nx`. For negative indices, write the type:
+`domain<int, 1>{{-1}, {5}}`.
 
 ## License
 
