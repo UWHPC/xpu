@@ -2,7 +2,7 @@
 
 #include <concepts>
 #include <cstddef>
-#include <type_traits>
+#include <utility>
 #include <xpu/detail/config.hpp>
 #include <xpu/mdspan.hpp>
 
@@ -25,7 +25,11 @@ struct domain {
   template <std::integral... Sizes>
     requires(sizeof...(Sizes) == Rank)
   constexpr explicit domain(Sizes... sizes)
-      : end{static_cast<IndexType>(sizes)...} {}
+      : end{static_cast<IndexType>(sizes)...} {
+    if (!(std::in_range<IndexType>(sizes) && ...)) {
+      detail::fail("a domain size must fit in the index type");
+    }
+  }
 
   constexpr domain(const array_type& first, const array_type& last, const Step& stride = {})
       : begin{first}
@@ -48,15 +52,13 @@ struct domain {
 };
 
 template <std::integral... Sizes>
-domain(Sizes...) -> domain<std::common_type_t<Sizes...>, sizeof...(Sizes)>;
+domain(Sizes...) -> domain<std::size_t, sizeof...(Sizes)>;
 
 template <class Begin, class End, std::size_t Rank>
-domain(const Begin (&)[Rank], const End (&)[Rank]) -> domain<std::common_type_t<Begin, End>, Rank>;
+domain(const Begin (&)[Rank], const End (&)[Rank]) -> domain<std::size_t, Rank>;
 
-template <
-    class Begin, class End, class Step, std::size_t Rank,
-    class IndexType = std::common_type_t<Begin, End, Step>>
+template <class Begin, class End, class Step, std::size_t Rank>
 domain(const Begin (&)[Rank], const End (&)[Rank], const Step (&)[Rank])
-    -> domain<IndexType, Rank, detail::native::array<IndexType, Rank>>;
+    -> domain<std::size_t, Rank, detail::native::array<std::size_t, Rank>>;
 
 } // namespace xpu
