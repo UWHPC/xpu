@@ -5,3 +5,4 @@ AlignAfterOpenBracket: BlockIndent
 BreakTemplateDeclarations: Yes
 BreakConstructorInitializers: BeforeComma
 IndentPPDirectives: BeforeHash
+InsertBraces: true
