@@ -8,7 +8,7 @@
 
 namespace xpu {
 
-// The step of a domain without steps. GCC at -O2 needs the 1 in the type to use SIMD well.
+// GCC at -O2 needs the 1 in the type to use SIMD well.
 struct unit_step {
   XPU_HOST_DEVICE constexpr int operator[](std::size_t) const { return 1; }
 };
