@@ -14,7 +14,9 @@ target_sources(xpu INTERFACE
   BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}
   FILES
     xpu/detail/config.hpp
+    xpu/detail/cpu/mdfor.hpp
     xpu/domain.hpp
+    xpu/mdfor.hpp
     xpu/mdspan.hpp
     xpu/policy.hpp
     xpu/xpu.hpp
