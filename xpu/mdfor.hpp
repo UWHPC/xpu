@@ -21,7 +21,8 @@ void mdfor(
 template <class Policy, class T, class Extents, class Layout, class Accessor, class Callable>
 void mdfor(Policy policy, const mdspan<T, Extents, Layout, Accessor>& view, Callable callable) {
   [&]<std::size_t... Dim>(std::index_sequence<Dim...>) {
-    mdfor(policy, domain{view.extent(Dim)...}, std::move(callable));
+    const domain<typename Extents::index_type, Extents::rank()> cells{view.extent(Dim)...};
+    mdfor(policy, cells, std::move(callable));
   }(std::make_index_sequence<Extents::rank()>{});
 }
 

@@ -1,6 +1,8 @@
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <memory>
 #include <omp.h>
 #include <set>
 #include <vector>
@@ -54,6 +56,44 @@ TYPED_TEST(mdfor, does_nothing_for_an_empty_domain) {
   xpu::mdfor(this->policy, xpu::domain{4, 0}, [&](auto, auto) { ++calls; });
   xpu::mdfor(this->policy, xpu::domain{{5}, {5}}, [&](auto) { ++calls; });
   EXPECT_EQ(calls, 0);
+}
+
+TYPED_TEST(mdfor, does_not_overflow_at_the_largest_index) {
+  using index = std::uint8_t;
+  std::vector<double> line(256);
+  std::vector<double> grid(2 * 256);
+  std::vector<double> expected(256);
+  expected[247] = expected[250] = expected[253] = 1;
+
+  const auto cells{xpu::mdspan{line.data(), 256}};
+  const auto last{xpu::domain<index, 1, std::array<index, 1>>{{247}, {255}, {3}}};
+  xpu::mdfor(this->policy, last, [=](auto i) { cells[i] += 1; });
+  EXPECT_EQ(line, expected);
+
+  const auto rows{xpu::mdspan{grid.data(), 2, 256}};
+  const auto last_row{xpu::domain<index, 2, std::array<index, 2>>{{1, 247}, {2, 255}, {1, 3}}};
+  xpu::mdfor(this->policy, last_row, [=](auto i, auto j) { rows[i, j] += 1; });
+  EXPECT_EQ(std::vector(grid.begin() + 256, grid.end()), expected);
+  EXPECT_EQ(std::vector(grid.begin(), grid.begin() + 256), std::vector<double>(256));
+}
+
+TYPED_TEST(mdfor, calls_the_callable_once_for_rank_0) {
+  auto calls{0};
+  xpu::mdfor(this->policy, xpu::domain<int, 0>{}, [&] { ++calls; });
+  EXPECT_EQ(calls, 1);
+
+  const auto view{xpu::mdspan<int, xpu::dextents<int, 0>>{&calls}};
+  xpu::mdfor(this->policy, view, [&] { ++calls; });
+  EXPECT_EQ(calls, 2);
+}
+
+TYPED_TEST(mdfor, does_not_copy_the_callable) {
+  std::vector<double> data(6 * 4);
+  const auto cells{xpu::mdspan{data.data(), 6, 4}};
+  xpu::mdfor(this->policy, cells, [cells, value = std::make_unique<double>(7)](auto i, auto j) {
+    cells[i, j] = *value;
+  });
+  EXPECT_EQ(data, std::vector<double>(6 * 4, 7));
 }
 
 TEST(mdfor_seq, visits_the_cells_in_order) {

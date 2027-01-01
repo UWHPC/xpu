@@ -21,24 +21,36 @@ void mdfor_impl(
   if constexpr (dim == Rank) {
     callable(indices...);
   } else {
-    const auto end{domain.end[dim]};
+    const auto begin{domain.begin[dim]};
     const auto step{domain.step[dim]};
+    const auto count{domain.extents().extent(dim)};
+    // Each thread copies these small values. The callable is shared.
+    const auto visit = [=](auto& body, IndexType idx) {
+      mdfor_impl(policy, domain, body, indices..., static_cast<IndexType>(begin + idx * step));
+    };
     if constexpr (par && dim == 0) {
       const auto threads{
           policy.backend.threads > 0 ? policy.backend.threads : omp_get_max_threads()
       };
-#pragma omp parallel for num_threads(threads)
-      for (auto idx = domain.begin[dim]; idx < end; idx += step) {
-        mdfor_impl(policy, domain, callable, idx);
+      if constexpr (simd && Rank == 1) {
+#pragma omp parallel for simd num_threads(threads) firstprivate(visit)
+        for (auto idx = IndexType{0}; idx < count; ++idx) {
+          visit(callable, idx);
+        }
+      } else {
+#pragma omp parallel for num_threads(threads) firstprivate(visit)
+        for (auto idx = IndexType{0}; idx < count; ++idx) {
+          visit(callable, idx);
+        }
       }
     } else if constexpr (simd && dim == Rank - 1) {
 #pragma omp simd
-      for (auto idx = domain.begin[dim]; idx < end; idx += step) {
-        callable(indices..., idx);
+      for (auto idx = IndexType{0}; idx < count; ++idx) {
+        visit(callable, idx);
       }
     } else {
-      for (auto idx{domain.begin[dim]}; idx < end; idx += step) {
-        mdfor_impl(policy, domain, callable, indices..., idx);
+      for (auto idx{IndexType{0}}; idx < count; ++idx) {
+        visit(callable, idx);
       }
     }
   }

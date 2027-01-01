@@ -54,6 +54,10 @@ OpenMP selects the number of threads. To select it yourself, use
 `xpu::backend::cpu_t{.threads = 8}` in place of `xpu::backend::cpu`. To visit all
 cells of an `mdspan`, give the `mdspan` in place of the domain.
 
+With `par` and `par_unseq`, all threads share the callable, so it must not change
+its own data. For the best speed, use `auto` for the indices and the default sizes
+of `xpu::mdspan`.
+
 A `domain` says where a loop runs. The inner braces tell sizes from ranges:
 
 ```cpp
