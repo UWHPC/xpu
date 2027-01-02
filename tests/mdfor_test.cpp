@@ -87,7 +87,7 @@ TYPED_TEST(mdfor, calls_the_callable_once_for_rank_0) {
   EXPECT_EQ(calls, 2);
 }
 
-TYPED_TEST(mdfor, does_not_copy_the_callable) {
+TYPED_TEST(mdfor, accepts_a_callable_that_cannot_be_copied) {
   std::vector<double> data(6 * 4);
   const auto cells{xpu::mdspan{data.data(), 6, 4}};
   xpu::mdfor(this->policy, cells, [cells, value = std::make_unique<double>(7)](auto i, auto j) {
@@ -112,4 +112,22 @@ TEST(mdfor_par, uses_the_number_of_threads_that_the_user_gives) {
     xpu::mdfor(policy, xpu::domain{12}, [&](int i) { owner[i] = omp_get_thread_num(); });
     EXPECT_EQ(std::set(owner.begin(), owner.end()).size(), threads);
   }
+}
+
+template <std::size_t Size>
+struct address_writer {
+  const void** addresses;
+  std::array<char, Size> data;
+
+  void operator()(std::size_t idx) const { addresses[idx] = this; }
+};
+
+TEST(mdfor_par, copies_only_a_small_callable_for_each_thread) {
+  const auto policy{xpu::policy{backend::cpu_t{.threads = 4}, execution::par}};
+  std::vector<const void*> small(4);
+  std::vector<const void*> large(4);
+  xpu::mdfor(policy, xpu::domain{4}, address_writer<8>{small.data(), {}});
+  xpu::mdfor(policy, xpu::domain{4}, address_writer<100'000>{large.data(), {}});
+  EXPECT_EQ(std::set(small.begin(), small.end()).size(), 4);
+  EXPECT_EQ(std::set(large.begin(), large.end()).size(), 1);
 }

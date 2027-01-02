@@ -8,6 +8,18 @@
 
 namespace xpu::detail {
 
+// Up to this size, a copy for each thread costs no measurable time.
+inline constexpr auto max_copy_size{4096uz};
+
+// Each thread gets its own copy of a small callable and shares a large one.
+template <class Callable>
+struct thread_callable {
+  static constexpr auto is_small{
+      std::is_trivially_copyable_v<Callable> && sizeof(Callable) <= max_copy_size
+  };
+  std::conditional_t<is_small, Callable, Callable&> callable;
+};
+
 template <class Execution, class IndexType, std::size_t Rank, class Step>
 void mdfor_impl(
     policy<backend::cpu_t, Execution> policy, const domain<IndexType, Rank, Step>& domain,
@@ -29,18 +41,19 @@ void mdfor_impl(
       mdfor_impl(policy, domain, body, indices..., static_cast<IndexType>(begin + idx * step));
     };
     if constexpr (par && dim == 0) {
+      auto local{thread_callable<std::remove_reference_t<decltype(callable)>>{callable}};
       const auto threads{
           policy.backend.threads > 0 ? policy.backend.threads : omp_get_max_threads()
       };
       if constexpr (simd && Rank == 1) {
-#pragma omp parallel for simd num_threads(threads) firstprivate(visit)
+#pragma omp parallel for simd num_threads(threads) firstprivate(visit, local)
         for (auto idx = IndexType{0}; idx < count; ++idx) {
-          visit(callable, idx);
+          visit(local.callable, idx);
         }
       } else {
-#pragma omp parallel for num_threads(threads) firstprivate(visit)
+#pragma omp parallel for num_threads(threads) firstprivate(visit, local)
         for (auto idx = IndexType{0}; idx < count; ++idx) {
-          visit(callable, idx);
+          visit(local.callable, idx);
         }
       }
     } else if constexpr (simd && dim == Rank - 1) {
