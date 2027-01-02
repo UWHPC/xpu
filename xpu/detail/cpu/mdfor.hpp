@@ -24,7 +24,7 @@ void mdfor_impl(
     const auto begin{domain.begin[dim]};
     const auto step{domain.step[dim]};
     const auto count{domain.extents().extent(dim)};
-    // Each thread copies these small values. The callable is shared.
+    // A private copy of visit lets the compiler keep begin and step in registers.
     const auto visit = [=](auto& body, IndexType idx) {
       mdfor_impl(policy, domain, body, indices..., static_cast<IndexType>(begin + idx * step));
     };
