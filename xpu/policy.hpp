@@ -6,7 +6,9 @@ namespace xpu {
 
 namespace backend {
 
-struct cpu_t {};
+struct cpu_t {
+  int threads{}; // 0 is the OpenMP default
+};
 struct gpu_t {};
 
 inline constexpr cpu_t cpu{};

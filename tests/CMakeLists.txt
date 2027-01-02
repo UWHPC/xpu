@@ -16,4 +16,5 @@ endfunction()
 
 xpu_add_test(build)
 xpu_add_test(domain)
+xpu_add_test(mdfor)
 xpu_add_test(policy)
