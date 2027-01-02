@@ -1,4 +1,7 @@
 #include <gtest/gtest.h>
 #include <xpu/xpu.hpp>
 
-TEST(build, openmp_has_simd) { EXPECT_GE(_OPENMP, 201307); } // OpenMP 4.0
+TEST(build, openmp_has_simd) {
+  constexpr auto openmp_4_0{201307};
+  EXPECT_GE(_OPENMP, openmp_4_0);
+}
