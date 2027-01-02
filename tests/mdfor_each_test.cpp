@@ -24,7 +24,6 @@ TYPED_TEST_SUITE(mdfor_each, executions);
 
 using grid = xpu::dextents<std::size_t, 2>;
 
-// Element idx is at data[2 * idx], so a loop over the plain data is wrong.
 struct every_second_accessor {
   using element_type = int;
   using reference = int&;
@@ -35,7 +34,6 @@ struct every_second_accessor {
   constexpr int* offset(int* data, std::size_t idx) const { return data + 2 * idx; }
 };
 
-// A symmetric matrix: (row, col) and (col, row) are the same element.
 struct layout_symmetric {
   template <class Extents>
   struct mapping {
