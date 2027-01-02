@@ -5,7 +5,8 @@ parallel algorithms to multi-dimensional grids, on CPUs and on NVIDIA and AMD
 GPUs. If you know the standard library, you know xpu.
 
 > **Status:** xpu 1.0 is a rewrite in progress on the `overhaul` branch. It has
-> only `mdfor` on the CPU. Use the `v0.1.0` tag for the previous library.
+> only `mdfor` and `mdfor_each` on the CPU. Use the `v0.1.0` tag for the previous
+> library.
 
 ## Requirements
 
@@ -57,6 +58,18 @@ cells of an `mdspan`, give the `mdspan` in place of the domain.
 With `par` and `par_unseq`, the callable must not change its own data, because the
 threads can share it. For the best speed, use `auto` for the indices and the
 default sizes of `xpu::mdspan`.
+
+The last index changes fastest, so `mdfor` is fastest with `layout_right`, the
+default layout of `xpu::mdspan`.
+
+`mdfor_each` gives the elements of an `mdspan` and not the indices:
+
+```cpp
+xpu::mdfor_each(policy, view, [](auto& element) { element *= 2; });
+```
+
+If the layout has no gaps, it visits the elements in memory order. Use it when the
+position of an element does not matter.
 
 A `domain` says where a loop runs. The inner braces tell sizes from ranges:
 

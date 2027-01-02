@@ -17,6 +17,7 @@ target_sources(xpu INTERFACE
     xpu/detail/cpu/mdfor.hpp
     xpu/domain.hpp
     xpu/mdfor.hpp
+    xpu/mdfor_each.hpp
     xpu/mdspan.hpp
     xpu/policy.hpp
     xpu/xpu.hpp
